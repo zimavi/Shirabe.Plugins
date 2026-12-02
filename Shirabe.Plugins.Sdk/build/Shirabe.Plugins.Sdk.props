@@ -1,0 +1,13 @@
+<Project>
+  <!-- Imported before the project's own content. -->
+  <PropertyGroup>
+    <!-- false: build the plugin without making the .shplugin. -->
+    <ShirabePluginPack Condition="'$(ShirabePluginPack)' == ''">true</ShirabePluginPack>
+    <!-- The manifest, relative to the project. It lands in the output as plugin.json. -->
+    <ShirabePluginManifest Condition="'$(ShirabePluginManifest)' == ''">plugin.json</ShirabePluginManifest>
+
+    <!-- Puts the plugin's dependencies and its .deps.json next to it, which is what Shirabe loads from. -->
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+  </PropertyGroup>
+</Project>
