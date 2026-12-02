@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <!-- The MSBuild task that makes the .shplugin when a plugin is built. It ships inside Shirabe.Plugins.Sdk (tasks/net10.0),
+         not as a package of its own. net10.0 only: it runs in the .NET SDK's MSBuild (dotnet build, Rider, VS Code), not in
+         Visual Studio's own MSBuild on .NET Framework. -->
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <Nullable>enable</Nullable>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <LangVersion>latest</LangVersion>
+        <IsPackable>false</IsPackable>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <!-- MSBuild brings its own copy; ours must not travel with the task. -->
+        <PackageReference Include="Microsoft.Build.Utilities.Core" PrivateAssets="all" ExcludeAssets="runtime"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\Shirabe.Plugins.Packaging\Shirabe.Plugins.Packaging.csproj"/>
+    </ItemGroup>
+</Project>
