@@ -7,27 +7,53 @@ Shared packages for [Shirabe](https://github.com/zimavi/Shirabe.Client) plugins.
 | `Shirabe.Plugins.Abstractions` | the app and plugins | The entry point, host API, provider contracts, data types and permission ids. No dependencies. |
 | `Shirabe.Plugins.Packaging` | the app's installer and authors' tooling | `plugin.json` (read, check) and `.shplugin` packages (pack, inspect, unpack safely). Depends on Abstractions. |
 
-The SDK follows. Plugins are experimental: while the version is 0.x, every minor version may
-break the contract.
+| `Shirabe.Plugins.Sdk` | plugin authors | Reference it from a plugin project: a base class and settings/permission helpers, and a build step that checks `plugin.json` and produces the `.shplugin`. Brings Abstractions along. |
+
+Plugins are experimental: while the version is 0.x, every minor version may break the contract.
+
+## Writing a plugin
 
 ```
-dotnet add package Shirabe.Plugins.Abstractions
+dotnet new classlib
+dotnet add package Shirabe.Plugins.Sdk
+```
+
+Add a `plugin.json` next to the project file; its `version` must equal the project's `<Version>` and its `entry` must be the
+assembly the project builds (the build fails with the reason when they differ):
+
+```json
+{
+  "id": "example.com.hello",
+  "name": "Hello",
+  "version": "1.0.0",
+  "api": "0.1",
+  "entry": "Hello.dll",
+  "authors": ["you"],
+  "permissions": ["notifications"]
+}
 ```
 
 ```csharp
 using Shirabe.Plugins;
 
-public sealed class HelloPlugin : IShirabePlugin
+public sealed class HelloPlugin : ShirabePlugin
 {
-    public Task StartAsync(IPluginHost host, CancellationToken cancellationToken)
+    protected override Task OnStartAsync(CancellationToken cancellationToken)
     {
-        host.Log("Hello from a plugin");
+        Host.Log("Hello from a plugin");
+        WhenLanguageChanges((_, _) => Host.Log("Language is now " + Host.Language)); // removed when the plugin stops
         return Task.CompletedTask;
     }
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask; // stop everything the plugin started
 }
 ```
+
+`dotnet build` writes `example.com.hello-1.0.0.shplugin` next to the assembly. Set `<ShirabePluginPack>false</ShirabePluginPack>` to
+skip it, or `<ShirabePluginManifest>` to name another manifest file. The build step runs in the .NET SDK's MSBuild (`dotnet
+build`, Rider, VS Code); Visual Studio's own MSBuild is not supported. Without the Sdk, implement `IShirabePlugin` from
+`Shirabe.Plugins.Abstractions` yourself.
+
+A plugin must end everything it starts (threads, timers, event handlers) when it stops, or Shirabe cannot unload it
+from memory until it restarts.
 
 ## What a plugin may do
 

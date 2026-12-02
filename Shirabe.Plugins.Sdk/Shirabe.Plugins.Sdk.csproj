@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <!-- What a plugin project references: helper code that goes inside the plugin, and build files that make the .shplugin.
+         It brings Shirabe.Plugins.Abstractions along. -->
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <Nullable>enable</Nullable>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <LangVersion>latest</LangVersion>
+        <PackageId>Shirabe.Plugins.Sdk</PackageId>
+        <Description>Build a Shirabe plugin: helper base class and settings helpers, and a build step that checks plugin.json and produces the .shplugin.</Description>
+        <PackageTags>music;plugin;shirabe;msbuild</PackageTags>
+        <GenerateDocumentationFile>true</GenerateDocumentationFile>
+        <!-- The package carries tasks/, not a task library: no warning about a missing lib for a tool. -->
+        <NoWarn>$(NoWarn);NU5100</NoWarn>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\Shirabe.Plugins.Abstractions\Shirabe.Plugins.Abstractions.csproj"/>
+        <!-- Built first; its files are packed into tasks/ below. -->
+        <ProjectReference Include="..\Shirabe.Plugins.Sdk.Tasks\Shirabe.Plugins.Sdk.Tasks.csproj" ReferenceOutputAssembly="false"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <None Include="build\*" Pack="true" PackagePath="build"/>
+    </ItemGroup>
+
+    <!-- The task, with Packaging and Abstractions beside it (MSBuild loads a task's dependencies from its own folder). -->
+    <Target Name="PackTaskFiles" BeforeTargets="_GetPackageFiles">
+        <ItemGroup>
+            <None Include="..\Shirabe.Plugins.Sdk.Tasks\bin\$(Configuration)\net10.0\Shirabe.Plugins.*.dll" Pack="true"
+                  PackagePath="tasks/net10.0"/>
+        </ItemGroup>
+    </Target>
+</Project>

@@ -115,8 +115,9 @@ public static class PluginPackage
 
     /// <summary>
     /// Makes a package from a folder that holds <c>plugin.json</c> and the plugin's files (what a build of the plugin puts in
-    /// its output folder). Files ending in <c>.shplugin</c> or <c>.pdb</c> are left out. The manifest must be valid and name an
-    /// assembly that is in the folder.
+    /// its output folder). Left out: files ending in <c>.shplugin</c> or <c>.pdb</c>, and the shared contract
+    /// (<c>Shirabe.Plugins.Abstractions.dll</c> and its XML file, in the top folder): Shirabe supplies that assembly, and a second
+    /// copy would make the plugin's types differ from Shirabe's. The manifest must be valid and name an assembly that is in the folder.
     /// </summary>
     /// <exception cref="InvalidPackageException">The manifest is missing or invalid, or the assembly is not there.</exception>
     public static void Pack(string sourceFolder, string packagePath)
@@ -134,15 +135,19 @@ public static class PluginPackage
             problems.Add($"entry: \"{manifest.Entry}\" is not in the folder.");
         if (problems.Count > 0) throw new InvalidPackageException(problems);
 
+        // Listed before the package is started: it is often written into the folder it is made from.
+        var files = Directory.EnumerateFiles(sourceFolder, "*", SearchOption.AllDirectories)
+            .Where(f => !f.EndsWith(Extension, StringComparison.OrdinalIgnoreCase) &&
+                        !f.EndsWith(".pdb", StringComparison.OrdinalIgnoreCase) && !IsShared(sourceFolder, f))
+            .Order(StringComparer.Ordinal)
+            .ToList();
+
         var temporary = packagePath + ".tmp";
         try
         {
             using (var archive = ZipFile.Open(temporary, ZipArchiveMode.Create))
             {
-                foreach (var file in Directory.EnumerateFiles(sourceFolder, "*", SearchOption.AllDirectories)
-                             .Where(f => !f.EndsWith(Extension, StringComparison.OrdinalIgnoreCase) &&
-                                         !f.EndsWith(".pdb", StringComparison.OrdinalIgnoreCase))
-                             .Order(StringComparer.Ordinal))
+                foreach (var file in files)
                     archive.CreateEntryFromFile(file, Path.GetRelativePath(sourceFolder, file).Replace('\\', '/'),
                         CompressionLevel.Optimal);
             }
@@ -161,6 +166,10 @@ public static class PluginPackage
         using var stream = File.OpenRead(path);
         return Convert.ToHexStringLower(SHA256.HashData(stream));
     }
+
+    private static bool IsShared(string sourceFolder, string file) =>
+        Path.GetDirectoryName(Path.GetFullPath(file)) == Path.TrimEndingDirectorySeparator(Path.GetFullPath(sourceFolder)) &&
+        Path.GetFileNameWithoutExtension(file).Equals("Shirabe.Plugins.Abstractions", StringComparison.OrdinalIgnoreCase);
 
     private static ZipArchive Open(string packagePath)
     {
