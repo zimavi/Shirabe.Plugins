@@ -1,4 +1,6 @@
 <Solution>
   <Project Path="Shirabe.Plugins.Abstractions/Shirabe.Plugins.Abstractions.csproj" />
   <Project Path="Shirabe.Plugins.Abstractions.Tests/Shirabe.Plugins.Abstractions.Tests.csproj" />
+  <Project Path="Shirabe.Plugins.Packaging/Shirabe.Plugins.Packaging.csproj" />
+  <Project Path="Shirabe.Plugins.Packaging.Tests/Shirabe.Plugins.Packaging.Tests.csproj" />
 </Solution>
