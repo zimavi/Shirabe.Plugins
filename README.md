@@ -5,8 +5,9 @@ Shared packages for [Shirabe](https://github.com/zimavi/Shirabe.Client) plugins.
 | Package | For | Contents |
 |---|---|---|
 | `Shirabe.Plugins.Abstractions` | the app and plugins | The entry point, host API, provider contracts, data types and permission ids. No dependencies. |
+| `Shirabe.Plugins.Packaging` | the app's installer and authors' tooling | `plugin.json` (read, check) and `.shplugin` packages (pack, inspect, unpack safely). Depends on Abstractions. |
 
-More packages (packaging, SDK) follow. Plugins are experimental: while the version is 0.x, every minor version may
+The SDK follows. Plugins are experimental: while the version is 0.x, every minor version may
 break the contract.
 
 ```
