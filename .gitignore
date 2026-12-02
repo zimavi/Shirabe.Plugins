@@ -1,0 +1,6 @@
+*.user
+bin/
+obj/
+artifacts/
+.idea/
+TestResults/

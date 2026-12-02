@@ -1,0 +1,25 @@
+<Project>
+  <!-- version.txt (one line, SemVer such as 0.1.0 or 0.2.0-beta.1) is the one place the version lives: every package and
+       the publish workflow read it. -->
+  <PropertyGroup>
+    <Version>$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)version.txt').Trim())</Version>
+  </PropertyGroup>
+
+  <!-- NuGet metadata shared by every package of this repository. -->
+  <PropertyGroup>
+    <Authors>zimavi</Authors>
+    <Copyright>Copyright 2026 zimavi</Copyright>
+    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/zimavi/Shirabe.Plugins</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/zimavi/Shirabe.Plugins</RepositoryUrl>
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageIcon>icon.png</PackageIcon>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Include="$(MSBuildThisFileDirectory)README.md" Pack="true" PackagePath="\"/>
+    <None Include="$(MSBuildThisFileDirectory)icon.png" Pack="true" PackagePath="\"/>
+  </ItemGroup>
+</Project>

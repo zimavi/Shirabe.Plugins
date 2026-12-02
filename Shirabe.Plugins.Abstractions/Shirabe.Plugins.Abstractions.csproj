@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <!-- The one assembly shared between Shirabe and its plugins: the contract. No dependencies and no UI types, so a plugin
+         can later run in its own process. -->
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <Nullable>enable</Nullable>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <LangVersion>latest</LangVersion>
+        <PackageId>Shirabe.Plugins.Abstractions</PackageId>
+        <Description>The contract between Shirabe and its plugins: entry point, host API, providers, data types and permissions.</Description>
+        <PackageTags>music;plugin;shirabe</PackageTags>
+        <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    </PropertyGroup>
+</Project>
