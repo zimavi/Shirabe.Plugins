@@ -17,5 +17,8 @@
     <ItemGroup>
         <ProjectReference Include="..\Shirabe.Plugins.Sdk\Shirabe.Plugins.Sdk.csproj"/>
         <ProjectReference Include="..\Shirabe.Plugins.Sdk.Tasks\Shirabe.Plugins.Sdk.Tasks.csproj"/>
+        <ProjectReference Include="..\samples\CoverArtArchive\CoverArtArchive.csproj"/>
+        <ProjectReference Include="..\samples\NowPlayingFile\NowPlayingFile.csproj"/>
+        <ProjectReference Include="..\samples\OwnServerLyrics\OwnServerLyrics.csproj"/>
     </ItemGroup>
 </Project>

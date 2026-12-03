@@ -1,0 +1,6 @@
+<Project>
+  <!-- Each sample names its package versions itself, as a plugin outside this repository would. -->
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>false</ManagePackageVersionsCentrally>
+  </PropertyGroup>
+</Project>

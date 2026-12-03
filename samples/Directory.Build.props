@@ -1,0 +1,3 @@
+<Project>
+  <!-- Empty on purpose: samples do not inherit the packages' settings, so each one can be copied out and built as it is. -->
+</Project>

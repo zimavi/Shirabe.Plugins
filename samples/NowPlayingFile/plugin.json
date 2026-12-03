@@ -1,0 +1,11 @@
+{
+  "id": "example.com.now-playing-file",
+  "name": "Now playing file",
+  "version": "1.0.0",
+  "api": "0.1",
+  "entry": "NowPlayingFile.dll",
+  "authors": ["Shirabe samples"],
+  "description": "Writes the playing song to a text file, for example for a streaming overlay.",
+  "license": "Apache-2.0",
+  "permissions": ["playback.observe", "playback.control"]
+}
