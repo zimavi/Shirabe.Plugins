@@ -2,9 +2,13 @@ using System.Net;
 
 using CoverArtArchive;
 
+using MusicBrainzMetadata;
+
 using NowPlayingFile;
 
 using OwnServerLyrics;
+
+using Shirabe.Metadata;
 
 using Xunit;
 
@@ -161,6 +165,83 @@ public class SampleTests : IDisposable
         Assert.Null(await provider.FindAsync(new TrackInfo("Song", [], "Album"), Ct));
         Assert.Null(await provider.FindAsync(new TrackInfo("Song", ["Artist"]), Ct));
         Assert.Empty(web.Asked);
+    }
+
+    // A recording search in the shape MusicBrainz answers it, cut down to what the sample reads.
+    private const string Recordings = """
+        { "recordings": [
+          { "id": "5d4a91e1-d76d-4bc8-bcad-6e9e7fe48906", "score": 100, "title": "Song", "disambiguation": "live",
+            "artist-credit": [ { "name": "A" } ] },
+          { "id": "22222222-2222-2222-2222-222222222222", "score": 95, "title": "Song",
+            "artist-credit": [ { "name": "A", "joinphrase": " feat. ", "artist": { "id": "5b11f4ce-a62d-471e-81fc-a69a8278c7da" } }, { "name": "B" } ],
+            "releases": [
+              { "title": "A Compilation", "status": "Official", "date": "1990" },
+              { "title": "Album", "status": "Official", "date": "2021-12-11" },
+              { "title": "Album", "status": "Official", "date": "1991-09-24", "media": [ { "position": 1, "track-offset": 4 } ] } ] },
+          { "id": "33333333-3333-3333-3333-333333333333", "score": 40, "title": "Something else", "artist-credit": [] } ] }
+        """;
+
+    private sealed class Search(Func<string, string> answer) : HttpMessageHandler
+    {
+        public List<string> Queries { get; } = [];
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            var query = Uri.UnescapeDataString(request.RequestUri!.Query);
+            Queries.Add(query);
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(answer(query)) });
+        }
+    }
+
+    private static async Task<IReadOnlyList<MetadataCandidate>> Metadata(HttpMessageHandler web, TrackInfo song)
+    {
+        var host = new FakeHost(new FakePermissions(), new FakeSettings([])) { Client = new HttpClient(web) };
+        await using var plugin = new MusicBrainzPlugin();
+        await plugin.StartAsync(host, Ct);
+        return await Assert.Single(host.MetadataProviders).FindAsync(song, Ct);
+    }
+
+    [Fact]
+    public async Task Recordings_are_offered_as_valid_community_documents_the_plain_one_first()
+    {
+        var found = await Metadata(new Search(_ => Recordings), new TrackInfo("Song", ["A"], "Album"));
+
+        Assert.Equal(["Song - A, B", "Song - A"], found.Select(c => c.Title));
+        Assert.Equal(["Album (1991-09-24)", "live"], found.Select(c => c.Description));
+        foreach (var candidate in found)
+        {
+            Assert.True(MetadataDocument.TryParseFile(candidate.DocumentJson, out var documents, out var error), error);
+            var document = Assert.Single(documents);
+            Assert.Equal("community", document.Layer);
+            Assert.DoesNotContain(document.Validate(), problem => problem.IsError);
+        }
+
+        Assert.True(MetadataDocument.TryParseFile(found[0].DocumentJson, out var first, out _));
+        var said = Resolution.Resolve(first);
+        Assert.Equal(("Song", "A & B", "Album", 1991, 1, 5), (said.Title, said.Artist, said.Album, said.Year, said.Disc, said.Track));
+        Assert.Equal(["artist", "featured"], said.Artists.Select(a => a.Role));
+    }
+
+    [Fact]
+    public async Task An_album_MusicBrainz_does_not_know_is_left_out_of_a_second_search()
+    {
+        var web = new Search(query => query.Contains("release:") ? """{ "recordings": [] }""" : Recordings);
+
+        var found = await Metadata(web, new TrackInfo("Song", ["A"], "My \"Rip\""));
+
+        Assert.Equal(2, found.Count);
+        Assert.Equal(2, web.Queries.Count);
+        Assert.Contains("recording:\"Song\" AND artist:\"A\" AND release:\"My \\\"Rip\\\"\"", web.Queries[0]);
+        Assert.DoesNotContain("release:", web.Queries[1]);
+    }
+
+    [Fact]
+    public async Task A_song_without_an_artist_asks_MusicBrainz_nothing()
+    {
+        var web = new Search(_ => Recordings);
+
+        Assert.Empty(await Metadata(web, new TrackInfo("Song", [])));
+        Assert.Empty(web.Queries);
     }
 
     [Fact]

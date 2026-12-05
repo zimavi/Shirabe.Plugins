@@ -8,5 +8,5 @@
   "description": "Looks up covers on MusicBrainz and the Cover Art Archive. Sends them the artist and album names.",
   "license": "Apache-2.0",
   "permissions": ["cover.provide"],
-  "network": ["musicbrainz.org"]
+  "network": ["musicbrainz.org", "coverartarchive.org"]
 }

@@ -48,6 +48,8 @@ internal sealed class FakeHost(FakePermissions permissions, FakeSettings setting
     public List<ILyricsProvider> LyricsProviders { get; } = [];
 
     public List<ICoverProvider> CoverProviders { get; } = [];
+
+    public List<IMetadataProvider> MetadataProviders { get; } = [];
     public IPermissions Permissions => permissions;
 
     public IPluginSettings Settings => settings;
@@ -78,7 +80,7 @@ internal sealed class FakeHost(FakePermissions permissions, FakeSettings setting
 
     public void Register(ICoverProvider provider) => CoverProviders.Add(provider);
 
-    public void Register(IMetadataProvider provider) { }
+    public void Register(IMetadataProvider provider) => MetadataProviders.Add(provider);
 }
 
 public class ShirabePluginTests

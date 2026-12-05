@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/samples/">
     <Project Path="samples/CoverArtArchive/CoverArtArchive.csproj" />
+    <Project Path="samples/MusicBrainzMetadata/MusicBrainzMetadata.csproj" />
     <Project Path="samples/NowPlayingFile/NowPlayingFile.csproj" />
     <Project Path="samples/OwnServerLyrics/OwnServerLyrics.csproj" />
   </Folder>
