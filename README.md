@@ -59,8 +59,27 @@ Working examples are in [`samples/`](samples).
 ## What a plugin may do
 
 A plugin only gets what the user allows, and each permission can be switched off at any time; a refused call throws
-`PermissionDeniedException`. **This is not a sandbox**: a plugin is ordinary .NET code in the app's process and can do
-anything the user's account can. Install only plugins you trust.
+`PermissionDeniedException`.
+
+**Until Shirabe's plugin sandbox is released, this is not a sandbox**: a plugin is ordinary .NET code in the app's
+process and can do anything the user's account can. Install only plugins you trust.
+
+The sandbox (in development) runs each plugin in a process of its own that the system restricts, so write plugins this
+way now:
+
+- Reach the network only through `Host.Http`; a client of your own gets nowhere.
+- Keep files in `Host.DataFolder`; the rest of the user's files cannot be read or written.
+- Do not count on starting other programs.
+- A cover a plugin points to must be on a server listed under `network`.
+
+A plugin that cannot work like that can ask in `plugin.json` to run inside the app:
+
+```json
+"isolation": "inprocess"
+```
+
+The user is warned and has to accept it, because such a plugin can do anything the user's account can, and can take
+Shirabe down with it.
 
 ## License
 
