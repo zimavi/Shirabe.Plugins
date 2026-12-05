@@ -10,6 +10,9 @@ namespace Shirabe.Plugins.Packaging;
 /// </summary>
 public sealed partial class PluginManifest
 {
+    /// <summary>The value of <see cref="Isolation"/> that asks to run inside the app.</summary>
+    public const string InProcessIsolation = "inprocess";
+
     private static readonly JsonSerializerOptions Json = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
@@ -69,6 +72,12 @@ public sealed partial class PluginManifest
     /// <summary>The hosts it reaches, e.g. <c>lyrics.example.com</c>: a name only, no scheme, port or path. The user allows each one.</summary>
     public IReadOnlyList<string> Network { get; init => field = value ?? []; } = [];
 
+    /// <summary>
+    /// Left out, the plugin runs in a process of its own that the system restricts. <see cref="InProcessIsolation"/> asks
+    /// to run inside the app instead, with everything the user's account can do, which the user has to accept.
+    /// </summary>
+    public string? Isolation { get; init; }
+
     /// <summary>Reads a manifest. Fails only when the text is not JSON of the right shape (see <see cref="Validate"/> for the rules).</summary>
     public static bool TryParse(string json, [NotNullWhen(true)] out PluginManifest? manifest,
         [NotNullWhen(false)] out string? error)
@@ -119,6 +128,8 @@ public sealed partial class PluginManifest
             problems.Add("description: at most 1000 characters.");
         if (License is { Length: > 100 })
             problems.Add("license: at most 100 characters.");
+        if (Isolation is not (null or InProcessIsolation))
+            problems.Add($"isolation: leave it out, or use \"{InProcessIsolation}\".");
 
         foreach (var duplicate in permissions.GroupBy(p => p).Where(g => g.Count() > 1))
             problems.Add($"permissions: \"{duplicate.Key}\" is listed twice.");

@@ -25,6 +25,22 @@ public class ManifestTests
     }
 
     [Theory]
+    [InlineData(null, true)]
+    [InlineData("\"inprocess\"", true)]
+    [InlineData("\"InProcess\"", false)]
+    [InlineData("\"sandbox\"", false)]
+    [InlineData("\"\"", false)]
+    public void Isolation_is_left_out_or_asks_to_run_inside_the_app(string? json, bool valid)
+    {
+        var text = Valid().ToJson();
+        if (json is not null) text = text.Replace("\"isolation\": null", "\"isolation\": " + json);
+
+        Assert.True(PluginManifest.TryParse(text, out var manifest, out _));
+        Assert.Equal(json?.Trim('"'), manifest.Isolation);
+        Assert.Equal(valid, !manifest.Validate().Any(problem => problem.StartsWith("isolation:")));
+    }
+
+    [Theory]
     [InlineData("example")] // one label: not a domain-style id
     [InlineData("Example.com.lyrics")]
     [InlineData("example..lyrics")]
