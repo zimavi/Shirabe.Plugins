@@ -9,7 +9,8 @@ namespace Shirabe.Plugins;
 public sealed record LyricsText(string Text, string? Attribution = null);
 
 /// <summary>A picture of a song's cover, by address.</summary>
-/// <param name="Url">An <c>https</c> address of an image (at most 10 MiB).</param>
+/// <param name="Url">An <c>https</c> address of an image (at most 10 MiB), on a server the plugin lists under
+/// <c>network</c> and the user allows.</param>
 /// <param name="Sha256">The picture's SHA-256 as 64 hexadecimal characters; when given, a picture that differs is thrown away.</param>
 public sealed record CoverLink(string Url, string? Sha256 = null);
 

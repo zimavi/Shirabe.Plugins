@@ -1,0 +1,12 @@
+{
+  "id": "example.com.cover-art-archive",
+  "name": "Cover Art Archive",
+  "version": "1.0.0",
+  "api": "0.1",
+  "entry": "CoverArtArchive.dll",
+  "authors": ["Shirabe samples"],
+  "description": "Looks up covers on MusicBrainz and the Cover Art Archive. Sends them the artist and album names.",
+  "license": "Apache-2.0",
+  "permissions": ["cover.provide"],
+  "network": ["musicbrainz.org", "coverartarchive.org"]
+}

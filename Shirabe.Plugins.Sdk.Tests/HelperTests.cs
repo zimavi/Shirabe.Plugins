@@ -41,19 +41,28 @@ internal sealed class FakeSettings(Dictionary<string, string?> values) : IPlugin
 // Only what the tests touch; the rest of the host is not needed to test the helpers.
 internal sealed class FakeHost(FakePermissions permissions, FakeSettings settings) : IPluginHost
 {
+    public IPlayback? FakePlayback { get; init; }
+
+    public HttpClient? Client { get; init; }
+
+    public List<ILyricsProvider> LyricsProviders { get; } = [];
+
+    public List<ICoverProvider> CoverProviders { get; } = [];
+
+    public List<IMetadataProvider> MetadataProviders { get; } = [];
     public IPermissions Permissions => permissions;
 
     public IPluginSettings Settings => settings;
 
-    public IPlayback Playback => throw new NotSupportedException();
+    public IPlayback Playback => FakePlayback ?? throw new NotSupportedException();
 
     public IQueue Queue => throw new NotSupportedException();
 
     public ISecrets Secrets => throw new NotSupportedException();
 
-    public HttpClient Http => throw new NotSupportedException();
+    public HttpClient Http => Client ?? throw new NotSupportedException();
 
-    public string DataFolder => "";
+    public string DataFolder { get; init; } = "";
 
     public string Language => "en";
 
@@ -67,11 +76,11 @@ internal sealed class FakeHost(FakePermissions permissions, FakeSettings setting
 
     public void Notify(string message) { }
 
-    public void Register(ILyricsProvider provider) { }
+    public void Register(ILyricsProvider provider) => LyricsProviders.Add(provider);
 
-    public void Register(ICoverProvider provider) { }
+    public void Register(ICoverProvider provider) => CoverProviders.Add(provider);
 
-    public void Register(IMetadataProvider provider) { }
+    public void Register(IMetadataProvider provider) => MetadataProviders.Add(provider);
 }
 
 public class ShirabePluginTests

@@ -6,7 +6,6 @@ Shared packages for [Shirabe](https://github.com/zimavi/Shirabe.Client) plugins.
 |---|---|---|
 | `Shirabe.Plugins.Abstractions` | the app and plugins | The entry point, host API, provider contracts, data types and permission ids. No dependencies. |
 | `Shirabe.Plugins.Packaging` | the app's installer and authors' tooling | `plugin.json` (read, check) and `.shplugin` packages (pack, inspect, unpack safely). Depends on Abstractions. |
-
 | `Shirabe.Plugins.Sdk` | plugin authors | Reference it from a plugin project: a base class and settings/permission helpers, and a build step that checks `plugin.json` and produces the `.shplugin`. Brings Abstractions along. |
 
 Plugins are experimental: while the version is 0.x, every minor version may break the contract.
@@ -54,6 +53,8 @@ build`, Rider, VS Code); Visual Studio's own MSBuild is not supported. Without t
 
 A plugin must end everything it starts (threads, timers, event handlers) when it stops, or Shirabe cannot unload it
 from memory until it restarts.
+
+Working examples are in [`samples/`](samples).
 
 ## What a plugin may do
 
