@@ -46,13 +46,14 @@ public class TieringRuleTests
         var tree = CSharpSyntaxTree.ParseText("""
             using Shirabe.Plugins;
             public class P { [RealTimeSafe] public float Next() => 1f; }
-            """);
+            """, cancellationToken: TestContext.Current.CancellationToken);
         var compilation = CSharpCompilation.Create("Plugin", [tree], Harness.ReferencesForTests);
         var options = new AnalyzerOptions([]);
         var off = new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary)
             .WithSpecificDiagnosticOptions(new Dictionary<string, ReportDiagnostic> { ["SHDSP007"] = ReportDiagnostic.Suppress });
 
-        var result = await compilation.WithOptions(off).WithAnalyzers([new RealTimeAnalyzer()], options).GetAnalyzerDiagnosticsAsync();
+        var result = await compilation.WithOptions(off).WithAnalyzers([new RealTimeAnalyzer()], options)
+            .GetAnalyzerDiagnosticsAsync(TestContext.Current.CancellationToken);
 
         Assert.DoesNotContain(result, d => d.Id == "SHDSP007");
     }
