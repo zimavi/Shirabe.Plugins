@@ -7,6 +7,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Diagnostics;
+using Microsoft.CodeAnalysis.Operations;
 
 namespace Shirabe.Plugins.Sdk.Analyzers;
 
@@ -31,8 +32,7 @@ public sealed class RealTimeAnalyzer : DiagnosticAnalyzer
         context.RegisterCompilationAction(AnalyzeAssemblyTrustMarks);
     }
 
-    // MethodImplAttributes.AggressiveInlining and AggressiveOptimization; netstandard2.0 has only the first by name.
-    private const int AggressiveInlining = 0x0100;
+    // MethodImplAttributes.AggressiveOptimization; netstandard2.0 does not have it by name.
     private const int AggressiveOptimization = 0x0200;
 
     // Only what a method says about itself is checked: a marked method, unless it is trusted (checked by hand instead).
@@ -41,11 +41,14 @@ public sealed class RealTimeAnalyzer : DiagnosticAnalyzer
         if (context.OwningSymbol is not IMethodSymbol method || !Marks.IsMarked(method)) return;
 
         // The method's own attributes arrive as blocks too, as the object creations they are. Without anything else it has
-        // no body (an interface member, an abstract method), and there is nothing to compile ahead or to check.
+        // no body (an interface member, an abstract method), and there is nothing to check.
         var bodies = context.OperationBlocks.Where(block => block.Syntax.FirstAncestorOrSelf<AttributeSyntax>() == null).ToList();
         if (bodies.Count == 0) return;
 
-        if (((int)method.MethodImplementationFlags & (AggressiveInlining | AggressiveOptimization)) == 0)
+        // Only a loop needs it: a method without one is compiled by the thread that calls it for the first time, which the
+        // warm-up already was, and tiers up on a background thread.
+        if (((int)method.MethodImplementationFlags & AggressiveOptimization) == 0
+            && bodies.Any(body => body.DescendantsAndSelf().OfType<ILoopOperation>().Any()))
         {
             context.ReportDiagnostic(Diagnostic.Create(Rules.NotPrecompiled, method.Locations[0],
                 method.ToDisplayString(SymbolDisplayFormat.CSharpShortErrorMessageFormat)));
