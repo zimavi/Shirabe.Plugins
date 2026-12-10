@@ -34,6 +34,12 @@ public static class PluginPermissions
     /// <summary>The plugin may show notifications.</summary>
     public const string Notifications = "notifications";
 
+    /// <summary>
+    /// The plugin may change the sound (<see cref="IDspProcessorFactory"/>). It runs inside Shirabe's audio thread, so the
+    /// manifest must also ask for <c>"isolation": "inprocess"</c>, and the user must allow full access.
+    /// </summary>
+    public const string AudioDsp = "audio.dsp";
+
     private const string NetworkPrefix = "network:";
 
     /// <summary>The permission to reach one host through <see cref="IPluginHost.Http"/>, e.g. <c>network:lyrics.example.com</c>.</summary>
@@ -56,7 +62,7 @@ public static class PluginPermissions
     public static IReadOnlySet<string> All { get; } = new HashSet<string>(StringComparer.Ordinal)
     {
         LyricsProvide, CoverProvide, MetadataProvide, PlaybackObserve, PlaybackControl, QueueRead, QueueEdit, Secrets,
-        Notifications,
+        Notifications, AudioDsp,
     };
 }
 

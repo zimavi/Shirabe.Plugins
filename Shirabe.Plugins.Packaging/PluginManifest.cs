@@ -118,7 +118,7 @@ public sealed partial class PluginManifest
         if (!VersionPattern().IsMatch(Version))
             problems.Add("version: use SemVer, such as 1.2.0 or 1.0.0-beta.1.");
         if (!ApiPattern().IsMatch(Api))
-            problems.Add("api: use major.minor, such as 0.1.");
+            problems.Add("api: use major.minor, such as 0.2.");
         if (!EntryPattern().IsMatch(Entry))
             problems.Add("entry: the file name of the plugin's .dll in the package's top folder, without a path.");
 
@@ -140,6 +140,9 @@ public sealed partial class PluginManifest
             else if (!PluginPermissions.IsKnown(permission))
                 problems.Add($"permissions: \"{permission}\" is not a permission of API {PluginApi.Version}.");
         }
+
+        if (permissions.Contains(PluginPermissions.AudioDsp) && Isolation != InProcessIsolation)
+            problems.Add($"permissions: \"{PluginPermissions.AudioDsp}\" needs \"isolation\": \"{InProcessIsolation}\", since the effect runs in Shirabe's audio thread.");
 
         foreach (var duplicate in hosts.GroupBy(h => h).Where(g => g.Count() > 1))
             problems.Add($"network: \"{duplicate.Key}\" is listed twice.");

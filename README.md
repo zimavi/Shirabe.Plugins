@@ -25,7 +25,7 @@ assembly the project builds (the build fails with the reason when they differ):
   "id": "example.com.hello",
   "name": "Hello",
   "version": "1.0.0",
-  "api": "0.1",
+  "api": "0.2",
   "entry": "Hello.dll",
   "authors": ["you"],
   "permissions": ["notifications"]
