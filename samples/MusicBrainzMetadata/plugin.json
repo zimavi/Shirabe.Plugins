@@ -2,7 +2,7 @@
   "id": "example.com.musicbrainz-metadata",
   "name": "MusicBrainz",
   "version": "1.0.0",
-  "api": "0.1",
+  "api": "0.2",
   "entry": "MusicBrainzMetadata.dll",
   "authors": ["Shirabe samples"],
   "description": "Finds metadata on MusicBrainz. Sends it the song's title, first artist and album.",
