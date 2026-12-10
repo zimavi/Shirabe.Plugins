@@ -108,6 +108,9 @@ public sealed class LowPass : IDspProcessor
 }
 ```
 
+An effect that delays the sound (a lookahead limiter, say) says by how much in `LatencyFrames`, after `Prepare`; the
+default is 0. Shirabe then takes it off the playback position, so the lyrics stay in step with what is heard.
+
 `Process` and `Reset` must carry `[RealTimeSafe]`, and Shirabe refuses an effect whose methods do not. The analyzer that
 comes with `Shirabe.Plugins.Sdk` checks every marked method as you build:
 
