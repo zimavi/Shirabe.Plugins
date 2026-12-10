@@ -38,6 +38,13 @@ internal static class Rules
         "Call that may reach code that is not real-time safe",
         "A call to '{0}' may reach code that is not real-time safe: {1}");
 
+    // A warning that can be tuned: whether tier-0 code on the audio thread matters is for the proof test to say.
+    public static readonly DiagnosticDescriptor NotPrecompiled = new(
+        "SHDSP007",
+        "Marked method is not compiled ahead of its first call",
+        "'{0}' should have MethodImplOptions.AggressiveOptimization (or AggressiveInlining), so that slow unoptimized code never runs on the audio thread",
+        Category, DiagnosticSeverity.Warning, isEnabledByDefault: true);
+
     public static readonly DiagnosticDescriptor ThreadLocalState = Error(
         "SHDSP006",
         "Thread-local state on the audio thread",
