@@ -141,6 +141,9 @@ public sealed partial class PluginManifest
                 problems.Add($"permissions: \"{permission}\" is not a permission of API {PluginApi.Version}.");
         }
 
+        if (permissions.Contains(PluginPermissions.AudioDsp) && Isolation != InProcessIsolation)
+            problems.Add($"permissions: \"{PluginPermissions.AudioDsp}\" needs \"isolation\": \"{InProcessIsolation}\", since the effect runs in Shirabe's audio thread.");
+
         foreach (var duplicate in hosts.GroupBy(h => h).Where(g => g.Count() > 1))
             problems.Add($"network: \"{duplicate.Key}\" is listed twice.");
         foreach (var host in hosts.Distinct())

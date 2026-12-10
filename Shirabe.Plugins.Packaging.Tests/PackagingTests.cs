@@ -96,6 +96,19 @@ public class ManifestTests
         Assert.Contains(problems, p => p.Contains("\"a.com\" is listed twice"));
     }
 
+    [Fact]
+    public void Audio_dsp_needs_to_run_inside_the_app()
+    {
+        PluginManifest With(string? isolation) => new()
+        {
+            Id = "example.com.x", Name = "x", Version = "1.0.0", Api = "0.1", Entry = "x.dll", Authors = ["a"],
+            Permissions = [PluginPermissions.AudioDsp], Isolation = isolation,
+        };
+
+        Assert.Contains(With(null).Validate(), p => p.Contains("\"audio.dsp\" needs \"isolation\": \"inprocess\""));
+        Assert.Empty(With(PluginManifest.InProcessIsolation).Validate());
+    }
+
     [Theory]
     [InlineData("not json")]
     [InlineData("[]")]
