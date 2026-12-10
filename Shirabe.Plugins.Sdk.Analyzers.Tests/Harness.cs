@@ -20,10 +20,9 @@ internal static class Harness
     public static MetadataReference[] ReferencesForTests => References;
 
     /// <summary>
-    /// The analyzer's diagnostics as ids, in source order. The source itself must compile without errors. SHDSP007 (a
-    /// warning about <c>MethodImpl</c>) is left out unless asked for, so that the other rules' sources stay short.
+    /// The analyzer's diagnostics as ids, in source order. The source itself must compile without errors.
     /// </summary>
-    public static async Task<string[]> RunAsync(string source, bool withTieringWarning = false)
+    public static async Task<string[]> RunAsync(string source)
     {
         var tree = CSharpSyntaxTree.ParseText(source, new CSharpParseOptions(LanguageVersion.Latest));
         var compilation = CSharpCompilation.Create("Plugin", [tree], References,
@@ -33,8 +32,7 @@ internal static class Harness
         Assert.True(broken.Count == 0, "The test source does not compile: " + string.Join("; ", broken));
 
         var result = await compilation.WithAnalyzers([new RealTimeAnalyzer()]).GetAnalyzerDiagnosticsAsync();
-        return result.Where(d => withTieringWarning || d.Id != "SHDSP007")
-            .OrderBy(d => d.Location.SourceSpan.Start).Select(d => d.Id).ToArray();
+        return result.OrderBy(d => d.Location.SourceSpan.Start).Select(d => d.Id).ToArray();
     }
 
     /// <summary>A processor with <paramref name="members"/> added to its body.</summary>
