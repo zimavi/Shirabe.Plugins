@@ -59,6 +59,12 @@ public interface IPluginHost
 
     /// <summary>Offers metadata documents the user can look through. Without <see cref="PluginPermissions.MetadataProvide"/> it is never asked.</summary>
     void Register(IMetadataProvider provider);
+
+    /// <summary>
+    /// Offers an effect on the sound. Without <see cref="PluginPermissions.AudioDsp"/> it is never created, and a plugin that
+    /// does not run inside Shirabe (<c>"isolation": "inprocess"</c>) cannot register one.
+    /// </summary>
+    void Register(IDspProcessorFactory factory);
 }
 
 /// <summary>Secure storage (the platform's own, such as Windows Credential Manager) for one plugin.</summary>

@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Text.Json;
 
 using Xunit;
@@ -27,6 +28,7 @@ public class PermissionTests
     [Theory]
     [InlineData("lyrics.provide", true)]
     [InlineData("queue.edit", true)]
+    [InlineData("audio.dsp", true)]
     [InlineData("network:example.com", true)]
     [InlineData("network:", false)]
     [InlineData("filesystem", false)]
@@ -44,6 +46,43 @@ public class PermissionTests
     [Fact]
     public void Api_version_is_major_dot_minor() =>
         Assert.Matches(@"^\d+\.\d+$", PluginApi.Version);
+}
+
+public class DspContractTests
+{
+    [Fact]
+    public void Real_time_safe_goes_on_methods_only()
+    {
+        var usage = typeof(RealTimeSafeAttribute).GetCustomAttribute<AttributeUsageAttribute>()!;
+
+        Assert.Equal(AttributeTargets.Method, usage.ValidOn);
+    }
+
+    [Fact]
+    public void Trusted_code_says_why()
+    {
+        Assert.Equal("pure arithmetic", new RealTimeTrustedAttribute("pure arithmetic").Reason);
+    }
+
+    [Theory]
+    [InlineData(nameof(IDspProcessor.Process))]
+    [InlineData(nameof(IDspProcessor.Reset))]
+    public void The_audio_thread_members_of_a_processor_are_marked(string member) =>
+        Assert.NotNull(typeof(IDspProcessor).GetMethod(member)!.GetCustomAttribute<RealTimeSafeAttribute>());
+
+    [Fact]
+    public void Prepare_is_not_marked_because_it_may_allocate() =>
+        Assert.Null(typeof(IDspProcessor).GetMethod(nameof(IDspProcessor.Prepare))!.GetCustomAttribute<RealTimeSafeAttribute>());
+
+    [Fact]
+    public void Stages_run_in_signal_order()
+    {
+        var stages = Enum.GetValues<DspStage>();
+
+        Assert.Equal(stages.OrderBy(s => (int)s), stages);
+        Assert.Equal(DspStage.Input, stages[0]);
+        Assert.Equal(DspStage.PostProcessing, stages[^1]);
+    }
 }
 
 // The contract must stay serializable as JSON so a plugin can later live in another process.

@@ -50,6 +50,7 @@ internal sealed class FakeHost(FakePermissions permissions, FakeSettings setting
     public List<ICoverProvider> CoverProviders { get; } = [];
 
     public List<IMetadataProvider> MetadataProviders { get; } = [];
+    public List<IDspProcessorFactory> DspFactories { get; } = [];
     public IPermissions Permissions => permissions;
 
     public IPluginSettings Settings => settings;
@@ -81,6 +82,8 @@ internal sealed class FakeHost(FakePermissions permissions, FakeSettings setting
     public void Register(ICoverProvider provider) => CoverProviders.Add(provider);
 
     public void Register(IMetadataProvider provider) => MetadataProviders.Add(provider);
+
+    public void Register(IDspProcessorFactory factory) => DspFactories.Add(factory);
 }
 
 public class ShirabePluginTests
@@ -201,6 +204,7 @@ public class ShirabePluginTests
         public void Register(ILyricsProvider provider) { }
         public void Register(ICoverProvider provider) { }
         public void Register(IMetadataProvider provider) { }
+        public void Register(IDspProcessorFactory factory) { }
     }
 }
 
