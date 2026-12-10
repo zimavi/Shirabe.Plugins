@@ -96,14 +96,14 @@ public sealed class LowPass : IDspProcessor
     public void Prepare(DspFormat format, int maxFrames) { /* may allocate: make every buffer here */ }
     public void Dispose() { }
 
-    [RealTimeSafe]
+    [RealTimeSafe, MethodImpl(MethodImplOptions.AggressiveOptimization)]
     public void Process(Span<float> interleaved)
     {
         var k = _coefficient;
         for (var i = 0; i < interleaved.Length; i++) interleaved[i] = _state += k * (interleaved[i] - _state);
     }
 
-    [RealTimeSafe]
+    [RealTimeSafe, MethodImpl(MethodImplOptions.AggressiveOptimization)]
     public void Reset() => _state = 0;
 }
 ```
@@ -122,6 +122,7 @@ comes with `Shirabe.Plugins.Sdk` checks every marked method as you build:
 | SHDSP004 | A call to code that is not marked, not trusted and not on the list below |
 | SHDSP005 | A delegate, interface or virtual call whose member is not marked |
 | SHDSP006 | Thread-local state (`[ThreadStatic]`, `ThreadLocal`, `AsyncLocal`): the warm-up runs on another thread |
+| SHDSP007 | A marked method with a loop has no `MethodImpl(MethodImplOptions.AggressiveOptimization)`: the runtime would compile it again on the audio thread after about a thousand iterations |
 | SHDSP008 | `[RealTimeTrusted]` without a reason |
 
 The errors cannot be lowered by `.editorconfig` or silenced with `#pragma`. A marked method may call other marked
@@ -133,7 +134,7 @@ and `MemoryMarshal` (`Cast`, ...). Never `ToString`, `ToArray`, `Parse` and the 
 For code the analyzer cannot see into (another library), check it by hand and put the call in a wrapper:
 
 ```csharp
-[RealTimeSafe, RealTimeTrusted("Vendor.Dsp 2.1: read through, arithmetic only")]
+[RealTimeSafe, RealTimeTrusted("Vendor.Dsp 2.1: read through, arithmetic only"), MethodImpl(MethodImplOptions.AggressiveOptimization)]
 private static float Filter(float x) => Vendor.Dsp.Filter(x);
 ```
 

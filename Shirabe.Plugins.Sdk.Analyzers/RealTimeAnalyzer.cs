@@ -7,6 +7,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Diagnostics;
+using Microsoft.CodeAnalysis.Operations;
 
 namespace Shirabe.Plugins.Sdk.Analyzers;
 
@@ -18,7 +19,7 @@ namespace Shirabe.Plugins.Sdk.Analyzers;
 public sealed class RealTimeAnalyzer : DiagnosticAnalyzer
 {
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } =
-        [Rules.MustBeMarked, Rules.Allocates, Rules.Blocks, Rules.NotKnownSafe, Rules.Indirect, Rules.ThreadLocalState, Rules.TrustNeedsReason];
+        [Rules.MustBeMarked, Rules.Allocates, Rules.Blocks, Rules.NotKnownSafe, Rules.Indirect, Rules.ThreadLocalState, Rules.NotPrecompiled, Rules.TrustNeedsReason];
 
     public override void Initialize(AnalysisContext context)
     {
@@ -31,6 +32,9 @@ public sealed class RealTimeAnalyzer : DiagnosticAnalyzer
         context.RegisterCompilationAction(AnalyzeAssemblyTrustMarks);
     }
 
+    // MethodImplAttributes.AggressiveOptimization; netstandard2.0 does not have it by name.
+    private const int AggressiveOptimization = 0x0200;
+
     // Only what a method says about itself is checked: a marked method, unless it is trusted (checked by hand instead).
     private static void AnalyzeBody(OperationBlockAnalysisContext context)
     {
@@ -40,6 +44,15 @@ public sealed class RealTimeAnalyzer : DiagnosticAnalyzer
         // no body (an interface member, an abstract method), and there is nothing to check.
         var bodies = context.OperationBlocks.Where(block => block.Syntax.FirstAncestorOrSelf<AttributeSyntax>() == null).ToList();
         if (bodies.Count == 0) return;
+
+        // Only a loop needs it: a method without one is compiled by the thread that calls it for the first time, which the
+        // warm-up already was, and tiers up on a background thread.
+        if (((int)method.MethodImplementationFlags & AggressiveOptimization) == 0
+            && bodies.Any(body => body.DescendantsAndSelf().OfType<ILoopOperation>().Any()))
+        {
+            context.ReportDiagnostic(Diagnostic.Create(Rules.NotPrecompiled, method.Locations[0],
+                method.ToDisplayString(SymbolDisplayFormat.CSharpShortErrorMessageFormat)));
+        }
 
         if (Marks.IsTrusted(method)) return;
 
