@@ -1,4 +1,3 @@
-using System.Runtime.CompilerServices;
 
 using Shirabe.Plugins;
 
@@ -31,8 +30,7 @@ public sealed class LowPassProcessor(LowPassParameters parameters) : IDspProcess
         _cutoff = 0; // so that the first block works the coefficient out
     }
 
-    // AggressiveOptimization: compiled fully optimized before its first call, so slow unoptimized code never runs on the audio thread.
-    [RealTimeSafe, MethodImpl(MethodImplOptions.AggressiveOptimization)]
+    [RealTimeSafe]
     public void Process(Span<float> interleaved)
     {
         var cutoff = parameters.CutoffHz;
@@ -54,7 +52,7 @@ public sealed class LowPassProcessor(LowPassParameters parameters) : IDspProcess
         }
     }
 
-    [RealTimeSafe, MethodImpl(MethodImplOptions.AggressiveOptimization)]
+    [RealTimeSafe]
     public void Reset() => Array.Clear(_state);
 
     public void Dispose()
