@@ -51,11 +51,11 @@ public class PermissionTests
 public class DspContractTests
 {
     [Fact]
-    public void Real_time_safe_goes_on_methods_only()
+    public void Real_time_safe_goes_on_methods_and_constructors_only()
     {
         var usage = typeof(RealTimeSafeAttribute).GetCustomAttribute<AttributeUsageAttribute>()!;
 
-        Assert.Equal(AttributeTargets.Method, usage.ValidOn);
+        Assert.Equal(AttributeTargets.Method | AttributeTargets.Constructor, usage.ValidOn);
     }
 
     [Fact]

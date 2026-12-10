@@ -10,6 +10,8 @@
   <Project Path="Shirabe.Plugins.Packaging/Shirabe.Plugins.Packaging.csproj" />
   <Project Path="Shirabe.Plugins.Packaging.Tests/Shirabe.Plugins.Packaging.Tests.csproj" />
   <Project Path="Shirabe.Plugins.Sdk/Shirabe.Plugins.Sdk.csproj" />
+  <Project Path="Shirabe.Plugins.Sdk.Analyzers/Shirabe.Plugins.Sdk.Analyzers.csproj" />
+  <Project Path="Shirabe.Plugins.Sdk.Analyzers.Tests/Shirabe.Plugins.Sdk.Analyzers.Tests.csproj" />
   <Project Path="Shirabe.Plugins.Sdk.Tasks/Shirabe.Plugins.Sdk.Tasks.csproj" />
   <Project Path="Shirabe.Plugins.Sdk.Tests/Shirabe.Plugins.Sdk.Tests.csproj" />
 </Solution>

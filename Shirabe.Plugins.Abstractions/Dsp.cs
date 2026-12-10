@@ -42,7 +42,7 @@ public readonly record struct DspFormat(int SampleRate, int Channels);
 /// method with no allocation can still be paused by a collection another thread starts. Marking a method says "I meant
 /// this to be real-time safe", which is what the host and the user can rely on.
 /// </remarks>
-[AttributeUsage(AttributeTargets.Method, AllowMultiple = false, Inherited = false)]
+[AttributeUsage(AttributeTargets.Method | AttributeTargets.Constructor, AllowMultiple = false, Inherited = false)]
 public sealed class RealTimeSafeAttribute : Attribute;
 
 /// <summary>
@@ -50,7 +50,7 @@ public sealed class RealTimeSafeAttribute : Attribute;
 /// called from a <see cref="RealTimeSafeAttribute"/> method. The reason is required: it is what a reviewer reads.
 /// </summary>
 /// <param name="reason">Why the code is safe on the audio thread, e.g. "pure arithmetic, no allocation, version 2.1 read through".</param>
-[AttributeUsage(AttributeTargets.Method | AttributeTargets.Class | AttributeTargets.Struct | AttributeTargets.Assembly,
+[AttributeUsage(AttributeTargets.Method | AttributeTargets.Constructor | AttributeTargets.Class | AttributeTargets.Struct | AttributeTargets.Assembly,
     AllowMultiple = false, Inherited = false)]
 public sealed class RealTimeTrustedAttribute(string reason) : Attribute
 {

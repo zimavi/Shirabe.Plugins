@@ -18,6 +18,8 @@
         <ProjectReference Include="..\Shirabe.Plugins.Abstractions\Shirabe.Plugins.Abstractions.csproj"/>
         <!-- Built first; its files are packed into tasks/ below. -->
         <ProjectReference Include="..\Shirabe.Plugins.Sdk.Tasks\Shirabe.Plugins.Sdk.Tasks.csproj" ReferenceOutputAssembly="false"/>
+        <!-- The real-time checker, packed below; the Sdk itself does not load it. -->
+        <ProjectReference Include="..\Shirabe.Plugins.Sdk.Analyzers\Shirabe.Plugins.Sdk.Analyzers.csproj" ReferenceOutputAssembly="false"/>
     </ItemGroup>
 
     <ItemGroup>
@@ -29,6 +31,14 @@
         <ItemGroup>
             <None Include="..\Shirabe.Plugins.Sdk.Tasks\bin\$(Configuration)\net10.0\Shirabe.Plugins.*.dll" Pack="true"
                   PackagePath="tasks/net10.0"/>
+        </ItemGroup>
+    </Target>
+
+    <!-- NuGet gives the compiler of every project that references this package whatever is in analyzers/dotnet/cs. -->
+    <Target Name="PackAnalyzer" BeforeTargets="_GetPackageFiles">
+        <ItemGroup>
+            <None Include="..\Shirabe.Plugins.Sdk.Analyzers\bin\$(Configuration)\netstandard2.0\Shirabe.Plugins.Sdk.Analyzers.dll" Pack="true"
+                  PackagePath="analyzers/dotnet/cs"/>
         </ItemGroup>
     </Target>
 </Project>
