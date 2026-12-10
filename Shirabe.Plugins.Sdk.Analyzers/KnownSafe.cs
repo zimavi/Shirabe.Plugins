@@ -28,7 +28,7 @@ internal static class KnownSafe
     // Types of which only some members are safe: the rest copy, build or look things up.
     private static readonly Dictionary<string, HashSet<string>> Members = new()
     {
-        ["System.Array"] = ["Length", "LongLength"],
+        ["System.Array"] = ["Length", "LongLength", "Clear"],
         ["System.MemoryExtensions"] = ["AsSpan", "SequenceEqual", "IndexOf", "LastIndexOf", "Contains", "Reverse", "StartsWith", "EndsWith"],
         ["System.BitConverter"] =
         [

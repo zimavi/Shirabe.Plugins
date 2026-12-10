@@ -125,7 +125,7 @@ comes with `Shirabe.Plugins.Sdk` checks every marked method as you build:
 The errors cannot be lowered by `.editorconfig` or silenced with `#pragma`. A marked method may call other marked
 methods and: `Math`, `MathF`, `Half`, `Nullable<T>`, `Span<T>`, `ReadOnlySpan<T>`, `Volatile`, `Interlocked`, the
 `System.Numerics` vectors, `BitOperations`, `Unsafe`, the number types, `System.Runtime.Intrinsics`, and some members of
-`Array` (`Length`), `MemoryExtensions` (`AsSpan`, `SequenceEqual`, `IndexOf`, ...), `BitConverter` (the bit conversions)
+`Array` (`Length`, `Clear`), `MemoryExtensions` (`AsSpan`, `SequenceEqual`, `IndexOf`, ...), `BitConverter` (the bit conversions)
 and `MemoryMarshal` (`Cast`, ...). Never `ToString`, `ToArray`, `Parse` and the like.
 
 For code the analyzer cannot see into (another library), check it by hand and put the call in a wrapper:
