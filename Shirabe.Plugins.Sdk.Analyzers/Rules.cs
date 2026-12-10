@@ -17,6 +17,21 @@ internal static class Rules
         "Implementation of a [RealTimeSafe] member must be marked",
         "'{0}' implements or overrides '{1}', which is [RealTimeSafe], so it must be marked [RealTimeSafe] too");
 
+    public static readonly DiagnosticDescriptor Allocates = Error(
+        "SHDSP002",
+        "Allocation on the audio thread",
+        "This allocates on the audio thread: {0}");
+
+    public static readonly DiagnosticDescriptor Blocks = Error(
+        "SHDSP003",
+        "Blocking on the audio thread",
+        "This may block the audio thread: {0}");
+
+    public static readonly DiagnosticDescriptor ThreadLocalState = Error(
+        "SHDSP006",
+        "Thread-local state on the audio thread",
+        "{0} is thread-local, and the warm-up that prepares a processor runs on another thread");
+
     public static readonly DiagnosticDescriptor TrustNeedsReason = Error(
         "SHDSP008",
         "[RealTimeTrusted] needs a reason",

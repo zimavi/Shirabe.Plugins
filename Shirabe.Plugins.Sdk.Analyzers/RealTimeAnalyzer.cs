@@ -5,6 +5,7 @@ using System.Threading;
 
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Diagnostics;
 
 namespace Shirabe.Plugins.Sdk.Analyzers;
@@ -17,16 +18,30 @@ namespace Shirabe.Plugins.Sdk.Analyzers;
 public sealed class RealTimeAnalyzer : DiagnosticAnalyzer
 {
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } =
-        [Rules.MustBeMarked, Rules.TrustNeedsReason];
+        [Rules.MustBeMarked, Rules.Allocates, Rules.Blocks, Rules.ThreadLocalState, Rules.TrustNeedsReason];
 
     public override void Initialize(AnalysisContext context)
     {
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
         context.EnableConcurrentExecution();
 
+        context.RegisterOperationBlockAction(AnalyzeBody);
         context.RegisterSymbolAction(AnalyzeType, SymbolKind.NamedType);
         context.RegisterSymbolAction(AnalyzeTrustMarks, SymbolKind.NamedType, SymbolKind.Method);
         context.RegisterCompilationAction(AnalyzeAssemblyTrustMarks);
+    }
+
+    // Only what a method says about itself is checked: a marked method, unless it is trusted (checked by hand instead).
+    private static void AnalyzeBody(OperationBlockAnalysisContext context)
+    {
+        if (context.OwningSymbol is not IMethodSymbol method || !Marks.IsMarked(method) || Marks.IsTrusted(method)) return;
+
+        var checker = new BodyChecker(context.ReportDiagnostic);
+        foreach (var block in context.OperationBlocks)
+        {
+            // The method's own attributes arrive as blocks too, as the object creations they are.
+            if (block.Syntax.FirstAncestorOrSelf<AttributeSyntax>() == null) checker.Check(block);
+        }
     }
 
     // What an implementation or override of a marked member must itself be, or the check would stop at the interface.
