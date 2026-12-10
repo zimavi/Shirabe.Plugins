@@ -1,0 +1,12 @@
+{
+  "id": "example.com.low-pass",
+  "name": "Low-pass filter",
+  "version": "1.0.0",
+  "api": "0.2",
+  "entry": "LowPass.dll",
+  "authors": ["Shirabe samples"],
+  "description": "Turns the high frequencies down. Shows an effect on the sound that is checked for real-time safety.",
+  "license": "Apache-2.0",
+  "permissions": ["audio.dsp"],
+  "isolation": "inprocess"
+}
