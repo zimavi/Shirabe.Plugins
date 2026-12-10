@@ -6,7 +6,7 @@ Shared packages for [Shirabe](https://github.com/zimavi/Shirabe.Client) plugins.
 |---|---|---|
 | `Shirabe.Plugins.Abstractions` | the app and plugins | The entry point, host API, provider contracts, data types and permission ids. No dependencies. |
 | `Shirabe.Plugins.Packaging` | the app's installer and authors' tooling | `plugin.json` (read, check) and `.shplugin` packages (pack, inspect, unpack safely). Depends on Abstractions. |
-| `Shirabe.Plugins.Sdk` | plugin authors | Reference it from a plugin project: a base class and settings/permission helpers, and a build step that checks `plugin.json` and produces the `.shplugin`. Brings Abstractions along. |
+| `Shirabe.Plugins.Sdk` | plugin authors | Reference it from a plugin project: a base class and settings/permission helpers, and a build step that checks `plugin.json` and produces the `.shplugin`, and the real-time checker for DSP code. Brings Abstractions along. |
 
 Plugins are experimental: while the version is 0.x, every minor version may break the contract.
 
@@ -80,6 +80,65 @@ A plugin that cannot work like that can ask in `plugin.json` to run inside the a
 
 The user is warned and has to accept it, because such a plugin can do anything the user's account can, and can take
 Shirabe down with it.
+
+## Effects on the sound (DSP)
+
+A plugin can change the sound: register an `IDspProcessorFactory` with `Host.Register(...)`. It needs the `audio.dsp`
+permission and `"isolation": "inprocess"` in `plugin.json`, because the effect runs on Shirabe's audio thread, inside the
+output device's callback. A block that takes too long, or a pause for garbage collection, is heard as a dropout.
+
+```csharp
+public sealed class LowPass : IDspProcessor
+{
+    private float _state;
+    private volatile float _coefficient = 0.1f;   // changed from a setting, never by rebuilding the processor
+
+    public void Prepare(DspFormat format, int maxFrames) { /* may allocate: make every buffer here */ }
+    public void Dispose() { }
+
+    [RealTimeSafe, MethodImpl(MethodImplOptions.AggressiveOptimization)]
+    public void Process(Span<float> interleaved)
+    {
+        var k = _coefficient;
+        for (var i = 0; i < interleaved.Length; i++) interleaved[i] = _state += k * (interleaved[i] - _state);
+    }
+
+    [RealTimeSafe, MethodImpl(MethodImplOptions.AggressiveOptimization)]
+    public void Reset() => _state = 0;
+}
+```
+
+`Process` and `Reset` must carry `[RealTimeSafe]`, and Shirabe refuses an effect whose methods do not. The analyzer that
+comes with `Shirabe.Plugins.Sdk` checks every marked method as you build:
+
+| Id | Reports |
+|---|---|
+| SHDSP001 | A member that implements or overrides a `[RealTimeSafe]` member is not marked itself |
+| SHDSP002 | Allocation: `new` of a class, arrays (also a `params` call's), delegates, boxing, string building, iterators |
+| SHDSP003 | Waiting: `lock`, `await`, threads, tasks, files, sockets, `Console`, `GC` |
+| SHDSP004 | A call to code that is not marked, not trusted and not on the list below |
+| SHDSP005 | A delegate, interface or virtual call whose member is not marked |
+| SHDSP006 | Thread-local state (`[ThreadStatic]`, `ThreadLocal`, `AsyncLocal`): the warm-up runs on another thread |
+| SHDSP007 | (warning) No `AggressiveOptimization` or `AggressiveInlining`, so slow unoptimized code may run first |
+| SHDSP008 | `[RealTimeTrusted]` without a reason |
+
+The errors cannot be lowered by `.editorconfig` or silenced with `#pragma`. A marked method may call other marked
+methods and: `Math`, `MathF`, `Half`, `Nullable<T>`, `Span<T>`, `ReadOnlySpan<T>`, `Volatile`, `Interlocked`, the
+`System.Numerics` vectors, `BitOperations`, `Unsafe`, the number types, `System.Runtime.Intrinsics`, and some members of
+`Array` (`Length`), `MemoryExtensions` (`AsSpan`, `SequenceEqual`, `IndexOf`, ...), `BitConverter` (the bit conversions)
+and `MemoryMarshal` (`Cast`, ...). Never `ToString`, `ToArray`, `Parse` and the like.
+
+For code the analyzer cannot see into (another library), check it by hand and put the call in a wrapper:
+
+```csharp
+[RealTimeSafe, RealTimeTrusted("Vendor.Dsp 2.1: read through, arithmetic only"), MethodImpl(MethodImplOptions.AggressiveOptimization)]
+private static float Filter(float x) => Vendor.Dsp.Filter(x);
+```
+
+The analyzer does not look inside a trusted method, and the reason is what a reviewer reads. **What this is and is not:**
+it is a quality tool, not security: a plugin built without it can do anything an in-process plugin can. An effect that
+allocates nothing can still be paused by a garbage collection another thread starts, and the first call of managed code
+may need the JIT; Shirabe warms an effect up before it uses it, but hard real-time needs native DSP.
 
 ## License
 
