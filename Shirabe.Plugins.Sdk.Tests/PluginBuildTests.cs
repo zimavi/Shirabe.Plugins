@@ -79,7 +79,7 @@ public class PluginBuildTests : IDisposable
     [Fact]
     public void Manifest_rule_breaks_are_reported_too()
     {
-        Write("plugin.json", """{"id":"x","name":"Example","version":"1.0.0","api":"0.1","entry":"Example.dll","authors":["me"]}""");
+        Write("plugin.json", """{"id":"x","name":"Example","version":"1.0.0","api":"0.2","entry":"Example.dll","authors":["me"]}""");
         Write("Example.dll");
 
         Assert.Contains(Refused(() => PluginBuild.Pack(_out, "Example.dll", "1.0.0")).Problems, p => p.StartsWith("id:"));

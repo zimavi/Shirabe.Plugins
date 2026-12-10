@@ -9,7 +9,7 @@ public class ManifestTests
 {
     private static PluginManifest Valid() => new()
     {
-        Id = "example.com.lyrics", Name = "Example", Version = "1.0.0", Api = "0.1", Entry = "Example.dll",
+        Id = "example.com.lyrics", Name = "Example", Version = "1.0.0", Api = "0.2", Entry = "Example.dll",
         Authors = ["me"], Permissions = [PluginPermissions.LyricsProvide], Network = ["lyrics.example.com"],
     };
 
@@ -50,7 +50,7 @@ public class ManifestTests
     [InlineData("lpt1.plugin")]
     [InlineData("")]
     public void Ids_that_cannot_be_folder_names_are_refused(string id) =>
-        Assert.Contains(new PluginManifest { Id = id, Name = "x", Version = "1.0.0", Api = "0.1", Entry = "x.dll", Authors = ["a"] }
+        Assert.Contains(new PluginManifest { Id = id, Name = "x", Version = "1.0.0", Api = "0.2", Entry = "x.dll", Authors = ["a"] }
             .Validate(), p => p.StartsWith("id:"));
 
     [Theory]
@@ -81,7 +81,7 @@ public class ManifestTests
     {
         var m = new PluginManifest
         {
-            Id = "example.com.x", Name = "x", Version = "1.0.0", Api = "0.1", Entry = "x.dll", Authors = ["a"],
+            Id = "example.com.x", Name = "x", Version = "1.0.0", Api = "0.2", Entry = "x.dll", Authors = ["a"],
             Permissions = ["queue.edit", "queue.edit", "filesystem", "network:example.com"],
             Network = ["https://example.com", "Example.com", "a.com", "a.com"],
         };
@@ -101,7 +101,7 @@ public class ManifestTests
     {
         PluginManifest With(string? isolation) => new()
         {
-            Id = "example.com.x", Name = "x", Version = "1.0.0", Api = "0.1", Entry = "x.dll", Authors = ["a"],
+            Id = "example.com.x", Name = "x", Version = "1.0.0", Api = "0.2", Entry = "x.dll", Authors = ["a"],
             Permissions = [PluginPermissions.AudioDsp], Isolation = isolation,
         };
 
@@ -158,7 +158,7 @@ public class PackageTests : IDisposable
 
     private static string ManifestJson(string entry = "Example.dll") => new PluginManifest
     {
-        Id = "example.com.lyrics", Name = "Example", Version = "1.0.0", Api = "0.1", Entry = entry, Authors = ["me"],
+        Id = "example.com.lyrics", Name = "Example", Version = "1.0.0", Api = "0.2", Entry = entry, Authors = ["me"],
     }.ToJson();
 
     // Writes a zip with exactly these entries, whatever their names (ZipFile.CreateFromDirectory would tidy them).

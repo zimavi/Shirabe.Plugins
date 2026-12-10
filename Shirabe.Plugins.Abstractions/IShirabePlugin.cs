@@ -7,7 +7,7 @@ public static class PluginApi
     /// <c>major.minor</c>. A plugin runs when its major matches the host's and its minor is not above the host's. While the
     /// major is 0 every minor may break the contract and there is no such promise.
     /// </summary>
-    public const string Version = "0.1";
+    public const string Version = "0.2";
 }
 
 /// <summary>
