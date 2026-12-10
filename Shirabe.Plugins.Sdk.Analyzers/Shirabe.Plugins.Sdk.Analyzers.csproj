@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <!-- The real-time checker. It ships inside Shirabe.Plugins.Sdk (analyzers/dotnet/cs), not as a package of its own, so every
+         plugin gets it. netstandard2.0 because the compiler loads it: Visual Studio, Rider and the .NET SDK each bring their own
+         Roslyn. 4.14 is what .NET SDK 9.0.300 and later carry. -->
+    <PropertyGroup>
+        <TargetFramework>netstandard2.0</TargetFramework>
+        <Nullable>enable</Nullable>
+        <LangVersion>latest</LangVersion>
+        <IsPackable>false</IsPackable>
+        <EnforceExtendedAnalyzerRules>true</EnforceExtendedAnalyzerRules>
+        <!-- Release tracking files add upkeep for rules that ship with the Sdk's own version number. -->
+        <NoWarn>$(NoWarn);RS2008</NoWarn>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Microsoft.CodeAnalysis.CSharp" PrivateAssets="all"/>
+    </ItemGroup>
+</Project>
