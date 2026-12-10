@@ -17,6 +17,15 @@ internal static class Marks
     /// <summary>The member is marked <c>[RealTimeSafe]</c>: its body is checked, and others may call it.</summary>
     public static bool IsMarked(ISymbol symbol) => Has(symbol, Safe);
 
+    /// <summary>The method is marked, or overrides one that is (a call through the derived type is as safe as through the base).</summary>
+    public static bool IsMarkedOrOverridesMarked(IMethodSymbol method)
+    {
+        for (var current = method; current != null; current = current.OverriddenMethod)
+            if (IsMarked(current)) return true;
+
+        return false;
+    }
+
     public static bool HasTrustedMark(ISymbol symbol) => Has(symbol, Trusted);
 
     /// <summary>

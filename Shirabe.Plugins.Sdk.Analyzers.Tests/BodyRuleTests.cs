@@ -49,7 +49,7 @@ public class BodyRuleTests
     [InlineData("Span<float> s = [1f, 2f];")]
     [InlineData("var v = new System.Numerics.Vector2(1, 2);")]
     [InlineData("var t = (1, 2f);")]
-    [InlineData("const string s = \"a\" + \"b\"; var n = s.Length;")]
+    [InlineData("const string s = \"a\" + \"b\"; var t = s;")]
     [InlineData("var c = new Own();")]
     [InlineData("var n = System.Threading.Interlocked.Increment(ref _count);")]
     [InlineData("var n = System.Threading.Volatile.Read(ref _count);")]

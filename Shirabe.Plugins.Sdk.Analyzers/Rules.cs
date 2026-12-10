@@ -27,6 +27,17 @@ internal static class Rules
         "Blocking on the audio thread",
         "This may block the audio thread: {0}");
 
+    public static readonly DiagnosticDescriptor NotKnownSafe = Error(
+        "SHDSP004",
+        "Call to code that is not known to be real-time safe",
+        "'{0}' is not known to be real-time safe: mark it [RealTimeSafe] if it is your own, or put the call in a method marked "
+        + "[RealTimeSafe] and [RealTimeTrusted(\"reason\")] if you have checked it by hand");
+
+    public static readonly DiagnosticDescriptor Indirect = Error(
+        "SHDSP005",
+        "Call that may reach code that is not real-time safe",
+        "A call to '{0}' may reach code that is not real-time safe: {1}");
+
     public static readonly DiagnosticDescriptor ThreadLocalState = Error(
         "SHDSP006",
         "Thread-local state on the audio thread",

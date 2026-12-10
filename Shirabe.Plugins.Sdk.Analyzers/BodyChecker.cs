@@ -24,6 +24,9 @@ internal sealed class BodyChecker(Action<Diagnostic> report)
 
     private void Walk(IOperation operation)
     {
+        // A constant (a folded "a" + "b", a nameof) runs nothing.
+        if (operation.ConstantValue.HasValue) return;
+
         switch (operation)
         {
             // Reported where it is made; what is inside only runs once somebody calls it.
@@ -35,6 +38,9 @@ internal sealed class BodyChecker(Action<Diagnostic> report)
 
             case IObjectCreationOperation { Type.IsReferenceType: true } creation:
                 Allocation(operation, $"a '{creation.Type!.Name}' is created");
+                break;
+            case IObjectCreationOperation { Constructor: { IsImplicitlyDeclared: false } constructor }:
+                CheckCall(operation, constructor);
                 break;
             case IAnonymousObjectCreationOperation:
                 Allocation(operation, "an anonymous type is created");
@@ -48,10 +54,10 @@ internal sealed class BodyChecker(Action<Diagnostic> report)
             case ICollectionExpressionOperation collection when !IsSpan(collection.Type):
                 Allocation(operation, "a collection expression creates a collection");
                 break;
-            case IInterpolatedStringOperation when !operation.ConstantValue.HasValue:
+            case IInterpolatedStringOperation:
                 Allocation(operation, "an interpolated string is built");
                 break;
-            case IBinaryOperation { OperatorKind: BinaryOperatorKind.Add } when IsString(operation) && !operation.ConstantValue.HasValue:
+            case IBinaryOperation { OperatorKind: BinaryOperatorKind.Add } when IsString(operation):
                 Allocation(operation, "strings are joined");
                 break;
             case ICompoundAssignmentOperation { OperatorKind: BinaryOperatorKind.Add } when IsString(operation):
@@ -71,10 +77,23 @@ internal sealed class BodyChecker(Action<Diagnostic> report)
                 Blocking(operation, "'await' hands the method over to the scheduler");
                 break;
             case IInvocationOperation invocation:
-                CheckMember(operation, invocation.TargetMethod);
+                if (!ReportedAsSpecial(operation, invocation.TargetMethod)) CheckCall(operation, invocation.TargetMethod);
                 break;
             case IPropertyReferenceOperation property:
-                CheckMember(operation, property.Property);
+                CheckProperty(property);
+                break;
+            case IBinaryOperation or IUnaryOperation or IConversionOperation or IIncrementOrDecrementOperation
+                or ICompoundAssignmentOperation when OperatorOf(operation) is { } operatorMethod:
+                CheckCall(operation, operatorMethod);
+                break;
+            case IForEachLoopOperation loop when !IsSimpleSequence(WithoutImplicitConversions(loop.Collection).Type):
+                NotKnownSafe(operation, $"foreach over '{WithoutImplicitConversions(loop.Collection).Type?.Name}'");
+                break;
+            case IDynamicInvocationOperation or IDynamicMemberReferenceOperation or IDynamicObjectCreationOperation:
+                NotKnownSafe(operation, "a dynamic call");
+                break;
+            case IFunctionPointerInvocationOperation:
+                Indirect(operation, "a function pointer", "its target cannot be known");
                 break;
             case IFieldReferenceOperation field when HasAttribute(field.Field, "ThreadStaticAttribute"):
                 report(Diagnostic.Create(Rules.ThreadLocalState, operation.Syntax.GetLocation(), $"'{field.Field.Name}'"));
@@ -84,21 +103,97 @@ internal sealed class BodyChecker(Action<Diagnostic> report)
         foreach (var child in operation.ChildOperations) Walk(child);
     }
 
-    private void CheckMember(IOperation operation, ISymbol member)
+    // Thread-local state and waiting have a message of their own, so they are told apart before the general call rules.
+    private bool ReportedAsSpecial(IOperation operation, ISymbol member)
     {
         var type = Outermost(member.ContainingType);
-        if (type is null) return;
+        if (type is null) return false;
 
         var ns = type.ContainingNamespace.ToDisplayString();
         if (ns == "System.Threading" && type.Name is "ThreadLocal" or "AsyncLocal")
         {
             report(Diagnostic.Create(Rules.ThreadLocalState, operation.Syntax.GetLocation(), $"'{type.Name}'"));
+            return true;
         }
-        else if (IsBlockingType(ns, type.Name))
+
+        if (!IsBlockingType(ns, type.Name)) return false;
+
+        Blocking(operation, $"'{type.Name}.{member.Name}' may wait");
+        return true;
+    }
+
+    private void CheckProperty(IPropertyReferenceOperation reference)
+    {
+        var property = reference.Property;
+        if (ReportedAsSpecial(reference, property)) return;
+
+        // Reading, writing or both: only the accessors that run are called.
+        var written = reference.Parent is IAssignmentOperation assignment && assignment.Target == reference
+                      || reference.Parent is IIncrementOrDecrementOperation;
+        var read = !written || reference.Parent is ICompoundAssignmentOperation or IIncrementOrDecrementOperation;
+        if (read && property.GetMethod is { } getter) CheckCall(reference, getter);
+        if (written && property.SetMethod is { } setter) CheckCall(reference, setter);
+    }
+
+    private void CheckCall(IOperation operation, IMethodSymbol called)
+    {
+        var method = called.OriginalDefinition;
+        if (method.MethodKind == MethodKind.LocalFunction) return; // its body is part of this one, and is walked
+
+        if (method.MethodKind == MethodKind.DelegateInvoke)
         {
-            Blocking(operation, $"'{type.Name}.{member.Name}' may wait");
+            Indirect(operation, Describe(method), "a delegate cannot be marked");
+        }
+        else if (Marks.IsMarkedOrOverridesMarked(method) || Marks.IsTrusted(method) || KnownSafe.IsAllowed(method))
+        {
+            return;
+        }
+        else if (method.IsVirtual || method.IsAbstract || method.IsOverride || method.ContainingType?.TypeKind == TypeKind.Interface)
+        {
+            Indirect(operation, Describe(method), "it is virtual or an interface member and is not marked [RealTimeSafe]");
+        }
+        else if (!IsTrivialAutoAccessor(method))
+        {
+            NotKnownSafe(operation, Describe(method));
         }
     }
+
+    // get; and set; with no body are a field read and write.
+    private static bool IsTrivialAutoAccessor(IMethodSymbol method)
+    {
+        if (method.AssociatedSymbol is not IPropertySymbol) return false;
+        if (method.IsImplicitlyDeclared) return true;
+
+        foreach (var reference in method.DeclaringSyntaxReferences)
+            if (reference.GetSyntax() is AccessorDeclarationSyntax { Body: null, ExpressionBody: null }) return true;
+
+        return false;
+    }
+
+    private static string Describe(IMethodSymbol method) =>
+        method.MethodKind == MethodKind.Constructor ? $"new {method.ContainingType.Name}(...)"
+        : method.AssociatedSymbol is { } member ? $"{method.ContainingType.Name}.{member.Name}"
+        : $"{method.ContainingType.Name}.{method.Name}";
+
+    // A user-defined operator or conversion is a call; the built-in ones have no method.
+    private static IMethodSymbol? OperatorOf(IOperation operation) => operation switch
+    {
+        IBinaryOperation o => o.OperatorMethod,
+        IUnaryOperation o => o.OperatorMethod,
+        IConversionOperation o => o.OperatorMethod,
+        IIncrementOrDecrementOperation o => o.OperatorMethod,
+        ICompoundAssignmentOperation o => o.OperatorMethod,
+        _ => null,
+    };
+
+    // An array is handed to foreach as an IEnumerable, though the loop indexes it.
+    private static IOperation WithoutImplicitConversions(IOperation operation)
+    {
+        while (operation is IConversionOperation { IsImplicit: true, OperatorMethod: null } conversion) operation = conversion.Operand;
+        return operation;
+    }
+
+    private static bool IsSimpleSequence(ITypeSymbol? type) => type?.TypeKind == TypeKind.Array || IsSpan(type);
 
     private static bool IsBlockingType(string ns, string name) =>
         ns == "System.Threading" ? BlockingThreadingTypes.Contains(name)
@@ -110,6 +205,12 @@ internal sealed class BodyChecker(Action<Diagnostic> report)
 
     private void Allocation(IOperation operation, string what) =>
         report(Diagnostic.Create(Rules.Allocates, operation.Syntax.GetLocation(), what));
+
+    private void NotKnownSafe(IOperation operation, string what) =>
+        report(Diagnostic.Create(Rules.NotKnownSafe, operation.Syntax.GetLocation(), what));
+
+    private void Indirect(IOperation operation, string what, string why) =>
+        report(Diagnostic.Create(Rules.Indirect, operation.Syntax.GetLocation(), what, why));
 
     private void Blocking(IOperation operation, string what) =>
         report(Diagnostic.Create(Rules.Blocks, operation.Syntax.GetLocation(), what));

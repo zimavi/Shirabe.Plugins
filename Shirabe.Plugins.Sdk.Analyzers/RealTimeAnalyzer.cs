@@ -18,7 +18,7 @@ namespace Shirabe.Plugins.Sdk.Analyzers;
 public sealed class RealTimeAnalyzer : DiagnosticAnalyzer
 {
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } =
-        [Rules.MustBeMarked, Rules.Allocates, Rules.Blocks, Rules.ThreadLocalState, Rules.TrustNeedsReason];
+        [Rules.MustBeMarked, Rules.Allocates, Rules.Blocks, Rules.NotKnownSafe, Rules.Indirect, Rules.ThreadLocalState, Rules.TrustNeedsReason];
 
     public override void Initialize(AnalysisContext context)
     {
