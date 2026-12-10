@@ -12,6 +12,7 @@ output folder there as a developer folder.
 | Sample | Shows | Permissions |
 |---|---|---|
 | [`NowPlayingFile`](NowPlayingFile) | Playback events and controls, settings. Writes the playing song to `now-playing.txt` in the plugin's data folder. | `playback.observe`, `playback.control` |
+| [`LowPass`](LowPass) | An effect on the sound, checked for real-time safety as it builds: `[RealTimeSafe]`, the analyzer, a setting that reaches the audio thread. Needs full access (`"isolation": "inprocess"`). | `audio.dsp` |
 | [`OwnServerLyrics`](OwnServerLyrics) | A lyrics provider, a server-address setting, web requests. | `lyrics.provide`, plus the host of your server |
 | [`CoverArtArchive`](CoverArtArchive) | A cover provider for a public service: MusicBrainz and the Cover Art Archive. Sends them the artist and album names. | `cover.provide`, `musicbrainz.org`, `coverartarchive.org` |
 | [`MusicBrainzMetadata`](MusicBrainzMetadata) | A metadata provider: offers MusicBrainz recordings as community documents, with their provenance. Sends the title, first artist and album. | `metadata.provide`, `musicbrainz.org` |

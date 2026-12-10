@@ -2,7 +2,7 @@
   "id": "example.com.own-server-lyrics",
   "name": "Own server",
   "version": "1.0.0",
-  "api": "0.1",
+  "api": "0.2",
   "entry": "OwnServerLyrics.dll",
   "authors": ["Shirabe samples"],
   "description": "Asks a server you run for the lyrics of songs that have none of their own.",

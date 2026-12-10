@@ -4,6 +4,8 @@ using CoverArtArchive;
 
 using MusicBrainzMetadata;
 
+using LowPass;
+
 using NowPlayingFile;
 
 using OwnServerLyrics;
@@ -64,6 +66,89 @@ public class SampleTests : IDisposable
 
         await plugin.DisposeAsync();
         Assert.Equal("", File.ReadAllText(file));
+    }
+
+    // A sine of the given frequency through the effect, a block at a time; the root mean square of the last block.
+    private static float Through(IDspProcessor effect, double hertz, int rate = 48_000)
+    {
+        var block = new float[512 * 2];
+        var phase = 0;
+        for (var round = 0; round < 40; round++)
+        {
+            for (var frame = 0; frame < 512; frame++, phase++)
+                block[frame * 2] = block[frame * 2 + 1] = (float)Math.Sin(2 * Math.PI * hertz * phase / rate);
+            effect.Process(block);
+        }
+
+        return (float)Math.Sqrt(block.Sum(x => x * x) / block.Length);
+    }
+
+    [Fact]
+    public async Task LowPass_turns_high_frequencies_down_and_follows_its_setting()
+    {
+        var values = new Dictionary<string, string?> { [LowPassPlugin.CutoffKey] = "1000" };
+        var settings = new FakeSettings(values);
+        var host = new FakeHost(new FakePermissions(), settings);
+        await using var plugin = new LowPassPlugin();
+
+        await plugin.StartAsync(host, Ct);
+
+        var factory = Assert.Single(host.DspFactories);
+        Assert.Equal(DspStage.Character, factory.Stage);
+        using var effect = factory.Create();
+        effect.Prepare(new DspFormat(48_000, 2), 512);
+
+        var low = Through(effect, 100);
+        effect.Reset();
+        var high = Through(effect, 10_000);
+        Assert.InRange(low, 0.65f, 0.72f); // a sine of amplitude 1 has an RMS of 0.707: let through
+        Assert.True(high < low * 0.2f, $"{high} should be well below {low}");
+
+        // The cutoff moves while the effect runs, with no rebuilding.
+        effect.Reset();
+        var before = Through(effect, 1_000);
+        values[LowPassPlugin.CutoffKey] = "200";
+        settings.Change(LowPassPlugin.CutoffKey);
+        effect.Reset();
+        var after = Through(effect, 1_000);
+        Assert.True(after < before / 2, $"{after} should be well below {before}");
+    }
+
+    [Fact]
+    public async Task LowPass_cutoff_the_user_types_is_made_safe()
+    {
+        var values = new Dictionary<string, string?> { [LowPassPlugin.CutoffKey] = "-5" };
+        var host = new FakeHost(new FakePermissions(), new FakeSettings(values));
+        await using var plugin = new LowPassPlugin();
+        await plugin.StartAsync(host, Ct);
+        using var effect = Assert.Single(host.DspFactories).Create();
+        effect.Prepare(new DspFormat(48_000, 2), 512);
+
+        var level = Through(effect, 100);
+
+        Assert.True(float.IsFinite(level) && level < 0.72f);
+    }
+
+    [Fact]
+    public async Task LowPass_reset_leaves_nothing_of_earlier_sound_and_processing_allocates_nothing()
+    {
+        var host = new FakeHost(new FakePermissions(), new FakeSettings([]));
+        await using var plugin = new LowPassPlugin();
+        await plugin.StartAsync(host, Ct);
+        using var effect = Assert.Single(host.DspFactories).Create();
+        effect.Prepare(new DspFormat(48_000, 2), 512);
+        var loud = Enumerable.Repeat(1f, 1024).ToArray();
+        var silence = new float[1024];
+
+        effect.Process(loud);
+        effect.Reset();
+        effect.Process(silence);
+        Assert.All(silence, x => Assert.Equal(0f, x));
+
+        effect.Process(loud); // warm
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        for (var i = 0; i < 100; i++) effect.Process(loud);
+        Assert.Equal(before, GC.GetAllocatedBytesForCurrentThread());
     }
 
     private sealed class Server(HttpStatusCode status, string body) : HttpMessageHandler

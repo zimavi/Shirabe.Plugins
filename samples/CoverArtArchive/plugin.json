@@ -2,7 +2,7 @@
   "id": "example.com.cover-art-archive",
   "name": "Cover Art Archive",
   "version": "1.0.0",
-  "api": "0.1",
+  "api": "0.2",
   "entry": "CoverArtArchive.dll",
   "authors": ["Shirabe samples"],
   "description": "Looks up covers on MusicBrainz and the Cover Art Archive. Sends them the artist and album names.",
