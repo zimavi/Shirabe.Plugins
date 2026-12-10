@@ -59,6 +59,27 @@ public class DspContractTests
     }
 
     [Fact]
+    public void An_effect_delays_the_sound_by_nothing_unless_it_says_so()
+    {
+        IDspProcessor processor = new NoDelay();
+
+        Assert.Equal(0, processor.LatencyFrames);
+    }
+
+    private sealed class NoDelay : IDspProcessor
+    {
+        public void Prepare(DspFormat format, int maxFrames) { }
+
+        [RealTimeSafe]
+        public void Process(Span<float> interleaved) { }
+
+        [RealTimeSafe]
+        public void Reset() { }
+
+        public void Dispose() { }
+    }
+
+    [Fact]
     public void Trusted_code_says_why()
     {
         Assert.Equal("pure arithmetic", new RealTimeTrustedAttribute("pure arithmetic").Reason);

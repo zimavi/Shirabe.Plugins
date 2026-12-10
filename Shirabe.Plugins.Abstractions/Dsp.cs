@@ -73,6 +73,14 @@ public interface IDspProcessor : IDisposable
     /// <param name="maxFrames">The most frames one <see cref="Process"/> call gets.</param>
     void Prepare(DspFormat format, int maxFrames);
 
+    /// <summary>
+    /// How many frames this effect delays the sound by (a lookahead, a linear-phase filter). Shirabe reads it once, after
+    /// <see cref="Prepare"/>, takes it off the playback position so that lyrics stay in step with what is heard, and does
+    /// not expect it to change. An effect that delays nothing leaves it at 0. Needs a Shirabe that knows it; an older one
+    /// ignores it.
+    /// </summary>
+    int LatencyFrames => 0;
+
     /// <summary>Changes one block in place, on the audio thread. Do not keep the span.</summary>
     /// <param name="interleaved">At most <c>maxFrames * Channels</c> samples; whole frames only.</param>
     [RealTimeSafe]
